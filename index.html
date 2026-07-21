@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galpón Dos Amigos - Sistema de Peleas</title>
+    <style>
+        :root {
+            --bg-beige: #F5EEE6;
+            --red-main: #8B0000;
+            --yellow-accent: #D4AC0D;
+            --blue-corner: #1F4E79;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-beige);
+            margin: 0;
+            padding: 0;
+            color: #333;
+            text-transform: uppercase;
+        }
+
+        .header {
+            background-color: var(--red-main);
+            color: #FFF;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 4px solid var(--yellow-accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 { margin: 0; font-size: 1.4rem; text-transform: uppercase; }
+
+        .container {
+            padding: 15px;
+            max-width: 950px;
+            margin: 0 auto;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* PANTALLA DE LOGIN */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .login-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border-top: 5px solid var(--red-main);
+        }
+
+        .login-card h2 { color: var(--red-main); margin-top: 0; }
+
+        .card {
+            background: #FFF;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            color: var(--red-main);
+            border-bottom: 2px solid var(--yellow-accent);
+            padding-bottom: 5px;
+            margin-top: 0;
+            text-transform: uppercase;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+
+        .corner-red { background: rgba(139, 0, 0, 0.08); padding: 10px; border-left: 5px solid var(--red-main); border-radius: 5px; }
+        .corner-blue { background: rgba(31, 78, 121, 0.08); padding: 10px; border-left: 5px solid var(--blue-corner); border-radius: 5px; }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 4px;
+            border: 1px solid #CCC;
+            border-radius: 5px;
+            box-sizing: border-box;
+            text-transform: uppercase;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .btn-red { background-color: var(--red-main); }
+        .btn-green { background-color: #27AE60; }
+        .btn-orange { background-color: #E67E22; }
+        .btn-gray { background-color: #7F8C8D; }
+
+        .btn-llamar, .btn-tablero {
+            background: #27AE60;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-tablero { background: #2980B9; margin-left: 10px; font-size: 0.85rem; }
+
+        .btn-llamar:disabled, .btn-tablero:disabled, .btn:disabled {
+            background: #BDC3C7 !important;
+            color: #7F8C8D !important;
+            cursor: not-allowed;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border-bottom: 1px solid #EEE; text-align: left; font-size: 0.9rem; text-transform: uppercase; }
+        th { background: #EAE0D5; color: var(--red-main); }
+
+        .timer-box {
+            font-size: 3.5rem;
+            font-weight: bold;
+            text-align: center;
+            background: #000;
+            color: #FFD700;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .pollon-alert {
+            display: none;
+            background: var(--yellow-accent);
+            color: #000;
+            font-weight: bold;
+            text-align: center;
+            padding: 8px;
+            border-radius: 5px;
+            animation: blink 1s infinite;
+        }
+
+        .badge-pollon { background-color: #D4AC0D; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .badge-sin-pollon { background-color: #7F8C8D; color: #FFF; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+
+        .cola-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px dashed #DDD; }
+        .cola-item.en-tablero { background-color: #E8F8F5; border: 1px solid #27AE60; }
+
+        .alert-peso {
+            display: none;
+            background-color: #FDEDEC;
+            border: 2px solid var(--red-main);
+            color: var(--red-main);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .caja-box {
+            background: #EAECEE;
+            border: 2px solid #BDC3C7;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .caja-stats { display: flex; gap: 15px; margin-top: 10px; }
+        .stat-card { background: white; padding: 10px; border-radius: 6px; flex: 1; text-align: center; border: 1px solid #CBD5E1; }
+        .stat-card span { font-size: 0.8rem; color: #555; }
+        .stat-card h3 { margin: 5px 0 0 0; color: var(--red-main); font-size: 1.2rem; }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    </style>
+</head>
+<body>
+
+    <!-- MODAL DE INICIO DE SESIÓN -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-card">
+            <h2>🐓 GALPÓN DOS AMIGOS</h2>
+            <p style="font-size:0.9rem; color:#666;">SELECCIONE EL PERFIL DE ESTE DISPOSITIVO:</p>
+            
+            <label style="display:block; text-align:left; font-weight:bold; margin-top:15px;">PERFIL DE USUARIO:</label>
+            <select id="loginRol" onchange="evaluarOpcionesLogin()">
+                <option value="secretario">📋 SECRETARIO (PRINCIPAL / ADMIN)</option>
+                <option value="juez">🥊 JUEZ DE RUEDO</option>
+                <option value="publico">📺 TV PÚBLICO</option>
+            </select>
+
+            <!-- OPCIONES DE CONFIGURACIÓN EXCLUSIVAS DEL SECRETARIO -->
+            <div id="boxConfigSecretario" style="margin-top: 15px; text-align: left; background: #F8F9F9; padding: 10px; border-radius: 6px;">
+                <label style="font-weight:bold; color:var(--red-main); font-size:0.85rem;">CONFIGURACIÓN DEL EVENTO:</label>
+                <label style="font-size:0.8rem; margin-top:5px; display:block;">POLLÓN EN JUEGO (S/.):</label>
+                <input type="number" id="initPollon" value="5000">
+                
+                <label style="font-size:0.8rem; margin-top:5px; display:block;">PACTADA / GALLO (S/.):</label>
+                <input type="number" id="initInscripcion" value="50">
+            </div>
+
+            <button class="btn btn-red" style="margin-top:20px;" onclick="iniciarSesion()">🚀 ENTRAR AL SISTEMA</button>
+        </div>
+    </div>
+
+    <!-- CABECERA PRINCIPAL -->
+    <div class="header">
+        <span style="font-size: 1.8rem;">🐓</span>
+        <h1>GALPÓN DOS AMIGOS <span id="rolBadge" style="font-size: 0.8rem; background: var(--yellow-accent); color: #000; padding: 2px 8px; border-radius: 4px; vertical-align: middle;"></span></h1>
+        <button onclick="cerrarSesion()" style="background: transparent; border: 1px solid white; color: white; border-radius: 4px; padding: 5px 10px; cursor: pointer;">🔒 SALIR</button>
+    </div>
+
+    <div class="container">
+
+        <!-- ================= 1. PANTALLA DEL SECRETARIO ================= -->
+        <div id="view-secretario" class="view">
+            <div class="caja-box">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="margin:0; color: #2C3E50;">💰 CONTROL DE CAJA Y EVENTO</h3>
+                    <span style="background:#27AE60; color:white; padding: 4px 8px; border-radius:4px; font-weight:bold; font-size:0.8rem;">EVENTO EN CURSO</span>
+                </div>
+
+                <div class="caja-stats">
+                    <div class="stat-card">
+                        <span>POLLÓN EN JUEGO</span>
+                        <h3 id="statPollon">S/. 5,000.00</h3>
+                    </div>
+                    <div class="stat-card">
+                        <span>PACTADA / GALLO</span>
+                        <h3 id="statInscripcion">S/. 50.00</h3>
+                    </div>
+                    <div class="stat-card">
+                        <span>PELEAS INSCRITAS</span>
+                        <h3 id="statPeleasCont">0</h3>
+                    </div>
+                    <div class="stat-card" style="background: #E8F8F5; border-color: #27AE60;">
+                        <span>TOTAL RECAUDADO CAJA</span>
+                        <h3 id="statRecaudado" style="color: #27AE60;">S/. 0.00</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">📝 REGISTRAR NUEVA PELEA / DESAFÍO</h2>
+                <form id="formPelea">
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex:1;">
+                            <label>PELEA N°</label>
+                            <input type="number" id="numPelea" value="1" readonly>
+                        </div>
+                        <div style="flex:1;">
+                            <label>TIPO</label>
+                            <select id="tipoPelea">
+                                <option value="NORMAL">ORDEN NORMAL</option>
+                                <option value="DESAFÍO">⚡ DESAFÍO (TURNO INMEDIATO)</option>
+                            </select>
+                        </div>
+                        <div style="flex:1;">
+                            <label>APUESTA BASE (S/.)</label>
+                            <input type="text" id="apuesta" placeholder="EJ. 500" required oninput="this.value = this.value.toUpperCase()">
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="margin-top:10px;">
+                        <div class="corner-red">
+                            <h4 style="margin:0; color:var(--red-main)">🔴 ESQUINA ROJA</h4>
+                            <label>GALPÓN / DUEÑO</label>
+                            <input type="text" id="galponR" required oninput="this.value = this.value.toUpperCase()">
+                            <label>GALLO / COLOR</label>
+                            <input type="text" id="colorR" required oninput="this.value = this.value.toUpperCase()">
+                            <label>PESO (LIBRAS)</label>
+                            <input type="number" step="0.01" id="pesoR" placeholder="EJ. 3.40" required oninput="validarDiferenciaPeso()">
+                        </div>
+                        <div class="corner-blue">
+                            <h4 style="margin:0; color:var(--blue-corner)">🔵 ESQUINA AZUL</h4>
+                            <label>GALPÓN / DUEÑO</label>
+                            <input type="text" id="galponA" required oninput="this.value = this.value.toUpperCase()">
+                            <label>GALLO / COLOR</label>
+                            <input type="text" id="colorA" required oninput="this.value = this.value.toUpperCase()">
+                            <label>PESO (LIBRAS)</label>
+                            <input type="number" step="0.01" id="pesoA" placeholder="EJ. 3.43" required oninput="validarDiferenciaPeso()">
+                        </div>
+                    </div>
+
+                    <div id="alertaPeso" class="alert-peso">
+                        ⚠️ DIFERENCIA DE PESO DE <span id="difPesoTxt">0.00</span> LB ES MAYOR A LA TOLERANCIA (0.02 LB).<br>
+                        ESTA PELEA NO PUEDE ENTRAR A POLLÓN A MENOS QUE SEA AUTORIZADA SIN POLLÓN.<br><br>
+                        <label style="color:#000; cursor:pointer;">
+                            <input type="checkbox" id="chkSinPollon" style="width:auto; transform: scale(1.3); margin-right:8px;">
+                            <b>ACEPTAR REGISTRO SIN DERECHO A POLLÓN</b>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-red">💾 REGISTRAR PELEA</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">📋 CARTELERA DE PELEAS</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>TIPO</th>
+                            <th>ROJA (GALPÓN/COLOR/PESO)</th>
+                            <th>AZUL (GALPÓN/COLOR/PESO)</th>
+                            <th>APUESTA</th>
+                            <th>INSCRIPCIÓN</th>
+                            <th>CONDICIÓN</th>
+                            <th>ACCIÓN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaSecretario"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ================= 2. PANTALLA DEL JUEZ ================= -->
+        <div id="view-juez" class="view">
+            <div class="card" style="text-align: center;">
+                <h2 class="card-title">🥊 PELEA EN CURSO</h2>
+                <div id="infoPeleaActual" style="font-weight: bold; margin-bottom: 5px; font-size: 1.1rem; color: var(--red-main);">
+                    NINGUNA PELEA SELECCIONADA EN EL TABLERO...
+                </div>
+                
+                <div class="timer-box" id="relojJuez">00:00</div>
+                <div class="pollon-alert" id="pollonJuez">🚨 ¡TIEMPO DE POLLÓN (45 SEC)! 🚨</div>
+
+                <div style="display: flex; gap: 5px; margin-top: 10px;">
+                    <button class="btn btn-green" id="btnIniciar" onclick="iniciarCronometro()" disabled>▶️ INICIAR</button>
+                    <button class="btn btn-orange" id="btnPausa" onclick="pausarCronometro()" disabled>⏸️ PAUSA (ESPUELA)</button>
+                    <button class="btn btn-gray" id="btnReiniciar" onclick="reiniciarCronometro()" disabled>🔄 REINICIAR</button>
+                </div>
+
+                <h4 style="margin-bottom: 5px; margin-top: 15px;">RESOLUCIÓN FINAL</h4>
+                <div style="display: flex; gap: 5px;">
+                    <button class="btn btn-red btn-veredicto" onclick="resolverPelea('Roja')" disabled>🔴 GANA ROJA</button>
+                    <button class="btn btn-veredicto" style="background: var(--blue-corner);" onclick="resolverPelea('Azul')" disabled>🔵 GANA AZUL</button>
+                    <button class="btn btn-gray btn-veredicto" onclick="resolverPelea('Entabla')" disabled>⚪ ENTABLA</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">⏳ PRÓXIMAS PELEAS EN COLA (<span id="countColaJuez">0</span>/3)</h2>
+                <div id="listaColaJuez" style="font-weight:bold;">
+                    <i>NO HAY PELEAS PENDIENTES EN COLA.</i>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">📜 HISTORIAL DE PELEAS CONCLUIDAS</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>DETALLE DE LA PELEA</th>
+                            <th>RESULTADO FINAL</th>
+                            <th>DURACIÓN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historialJuez"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ================= 3. PANTALLA DEL PÚBLICO (TV) ================= -->
+        <div id="view-publico" class="view">
+            <div class="card" style="text-align: center; background: #1A1A1A; color: white;">
+                <h2 style="color: var(--yellow-accent); margin-top:0;">EN RUEDO - PELEA N° <span id="tvNumPelea">-</span></h2>
+                
+                <div style="display: flex; justify-content: space-around; align-items: center; margin: 15px 0;">
+                    <div style="color: #FF5555; width: 40%;">
+                        <h3 id="tvGalponR" style="margin:0; font-size: 1.4rem;">ESPERANDO...</h3>
+                        <p id="tvDetalleR" style="margin:5px 0 0 0; color: #FFF; font-size: 1rem;">-</p>
+                    </div>
+                    <div style="font-size: 1.8rem; color: var(--yellow-accent); font-weight: bold; width: 10%;">VS</div>
+                    <div style="color: #5599FF; width: 40%;">
+                        <h3 id="tvGalponA" style="margin:0; font-size: 1.4rem;">ESPERANDO...</h3>
+                        <p id="tvDetalleA" style="margin:5px 0 0 0; color: #FFF; font-size: 1rem;">-</p>
+                    </div>
+                </div>
+
+                <div class="timer-box" id="relojTV" style="font-size: 5rem; background: #000; border: 2px solid var(--yellow-accent);">00:00</div>
+                <div class="pollon-alert" id="pollonTV">🚨 ¡POLLÓN ALCANZADO (45s)! 🚨</div>
+
+                <div style="margin-top: 15px; font-size: 1.4rem; color: var(--yellow-accent);">
+                    <b>APUESTA TOTAL: <span id="tvApuesta">S/. 0.00</span></b>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">⏳ PRÓXIMAS PELEAS EN COLA</h2>
+                <div id="listaColaTV" style="font-size:1.1rem; font-weight:bold;">
+                    <i>NO HAY PELEAS PENDIENTES EN COLA.</i>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let carteleraPeleas = []; 
+        let colaPeleas = []; 
+        let peleaActual = null;
+        let peleaIniciada = false;
+        let tiempo = 0;
+        let timer = null;
+
+        let montoPollon = 5000;
+        let costoInscripcionGallo = 50;
+
+        function evaluarOpcionesLogin() {
+            let rol = document.getElementById('loginRol').value;
+            let box = document.getElementById('boxConfigSecretario');
+            box.style.display = (rol === 'secretario') ? 'block' : 'none';
+        }
+
+        function iniciarSesion() {
+            let rol = document.getElementById('loginRol').value;
+
+            if (rol === 'secretario') {
+                montoPollon = parseFloat(document.getElementById('initPollon').value) || 5000;
+                costoInscripcionGallo = parseFloat(document.getElementById('initInscripcion').value) || 50;
+                actualizarStatsCaja();
+            }
+
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-' + rol).classList.add('active');
+
+            let badge = document.getElementById('rolBadge');
+            if(rol === 'secretario') badge.innerText = "📋 SECRETARIO";
+            if(rol === 'juez') badge.innerText = "🥊 JUEZ";
+            if(rol === 'publico') badge.innerText = "📺 TV PÚBLICO";
+        }
+
+        function cerrarSesion() {
+            document.getElementById('loginOverlay').style.display = 'flex';
+        }
+
+        function actualizarStatsCaja() {
+            document.getElementById('statPollon').innerText = `S/. ${montoPollon.toFixed(2)}`;
+            document.getElementById('statInscripcion').innerText = `S/. ${costoInscripcionGallo.toFixed(2)}`;
+            document.getElementById('statPeleasCont').innerText = carteleraPeleas.length;
+            
+            let recaudadoTotal = carteleraPeleas.length * (costoInscripcionGallo * 2);
+            document.getElementById('statRecaudado').innerText = `S/. ${recaudadoTotal.toFixed(2)}`;
+        }
+
+        function formatearTiempo(seg) {
+            let m = Math.floor(seg / 60).toString().padStart(2, '0');
+            let s = (seg % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function actualizarRelojes() {
+            let strTime = formatearTiempo(tiempo);
+            document.getElementById('relojJuez').innerText = strTime;
+            document.getElementById('relojTV').innerText = strTime;
+
+            if (peleaActual && peleaActual.permitePollon) {
+                if (tiempo === 45) {
+                    document.getElementById('pollonJuez').style.display = 'block';
+                    document.getElementById('pollonTV').style.display = 'block';
+                } else if (tiempo > 50) {
+                    document.getElementById('pollonJuez').style.display = 'none';
+                    document.getElementById('pollonTV').style.display = 'none';
+                }
+            }
+
+            if (tiempo >= 360) {
+                pausarCronometro();
+                alert("¡TIEMPO CUMPLIDO (6 MINUTOS)!");
+            }
+        }
+
+        function iniciarCronometro() {
+            if (!peleaActual) return;
+
+            if (!peleaIniciada) {
+                peleaIniciada = true;
+                document.querySelectorAll('.btn-veredicto').forEach(b => b.disabled = false);
+                actualizarVistasCola();
+            }
+
+            if (!timer) {
+                timer = setInterval(() => {
+                    tiempo++;
+                    actualizarRelojes();
+                }, 1000);
+            }
+        }
+
+        function pausarCronometro() {
+            clearInterval(timer);
+            timer = null;
+        }
+
+        function reiniciarCronometro() {
+            pausarCronometro();
+            tiempo = 0;
+            actualizarRelojes();
+            document.getElementById('pollonJuez').style.display = 'none';
+            document.getElementById('pollonTV').style.display = 'none';
+        }
+
+        function validarDiferenciaPeso() {
+            let pR = parseFloat(document.getElementById('pesoR').value) || 0;
+            let pA = parseFloat(document.getElementById('pesoA').value) || 0;
+
+            if (pR > 0 && pA > 0) {
+                let dif = Math.abs(pR - pA);
+                dif = Math.round(dif * 100) / 100;
+
+                if (dif > 0.02) {
+                    document.getElementById('difPesoTxt').innerText = dif.toFixed(2);
+                    document.getElementById('alertaPeso').style.display = 'block';
+                } else {
+                    document.getElementById('alertaPeso').style.display = 'none';
+                    document.getElementById('chkSinPollon').checked = false;
+                }
+            } else {
+                document.getElementById('alertaPeso').style.display = 'none';
+            }
+        }
+
+        let contador = 1;
+        document.getElementById('formPelea').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            let pR = parseFloat(document.getElementById('pesoR').value) || 0;
+            let pA = parseFloat(document.getElementById('pesoA').value) || 0;
+            let dif = Math.round(Math.abs(pR - pA) * 100) / 100;
+
+            let chkSinPollon = document.getElementById('chkSinPollon');
+
+            if (dif > 0.02 && !chkSinPollon.checked) {
+                alert("⛔ NO SE PUEDE REGISTRAR LA PELEA.\nLa diferencia de peso es mayor a 0.02 lb.");
+                return;
+            }
+
+            let permitePollon = dif <= 0.02;
+
+            let num = contador++;
+            let tipo = document.getElementById('tipoPelea').value.toUpperCase();
+            let galponR = document.getElementById('galponR').value.toUpperCase();
+            let colorR = document.getElementById('colorR').value.toUpperCase();
+            let pesoR = pR.toFixed(2);
+
+            let galponA = document.getElementById('galponA').value.toUpperCase();
+            let colorA = document.getElementById('colorA').value.toUpperCase();
+            let pesoA = pA.toFixed(2);
+
+            let apuesta = document.getElementById('apuesta').value.toUpperCase();
+            let pagoInscripcionPelea = costoInscripcionGallo * 2;
+
+            let peleaObj = { num, tipo, galponR, colorR, pesoR, galponA, colorA, pesoA, apuesta, permitePollon, pagoInscripcionPelea };
+            carteleraPeleas.push(peleaObj);
+
+            let etiquetaCondicion = permitePollon 
+                ? `<span class="badge-pollon">CON POLLÓN</span>` 
+                : `<span class="badge-sin-pollon">SIN POLLÓN</span>`;
+
+            let fila = `
+                <tr>
+                    <td><b>#${num}</b></td>
+                    <td><span style="color:${tipo === 'DESAFÍO' ? 'red' : 'black'}; font-weight:bold;">${tipo}</span></td>
+                    <td style="color:var(--red-main);"><b>${galponR}</b><br><small>${colorR} (${pesoR} LB)</small></td>
+                    <td style="color:var(--blue-corner);"><b>${galponA}</b><br><small>${colorA} (${pesoA} LB)</small></td>
+                    <td><b>S/. ${apuesta}</b></td>
+                    <td><b>S/. ${pagoInscripcionPelea.toFixed(2)}</b></td>
+                    <td>${etiquetaCondicion}</td>
+                    <td>
+                        <button id="btn-llamar-${num}" class="btn-llamar" onclick="llamarPelea(${num})">
+                            LLAMAR
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            document.getElementById('listaSecretario').innerHTML += fila;
+            document.getElementById('numPelea').value = contador;
+
+            actualizarStatsCaja();
+
+            this.reset();
+            document.getElementById('alertaPeso').style.display = 'none';
+        });
+
+        function llamarPelea(num) {
+            if (colaPeleas.length >= 3) {
+                alert("⛔ ATENCIÓN: LA COLA YA TIENE 3 PELEAS PENDIENTES.");
+                return;
+            }
+
+            let pelea = carteleraPeleas.find(p => p.num === num);
+            if (pelea && !colaPeleas.some(p => p.num === num)) {
+                colaPeleas.push(pelea);
+
+                let btn = document.getElementById(`btn-llamar-${num}`);
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerText = "LLAMADA";
+                }
+
+                actualizarVistasCola();
+            }
+        }
+
+        function pasarAlTablero(num) {
+            if (peleaIniciada) {
+                alert("⛔ LA PELEA EN TABLERO YA INICIÓ EL TIEMPO.");
+                return;
+            }
+
+            let pelea = colaPeleas.find(p => p.num === num);
+            if (pelea) {
+                peleaActual = pelea;
+                
+                let tagPollon = peleaActual.permitePollon ? "" : " [SIN POLLÓN]";
+
+                document.getElementById('infoPeleaActual').innerText = `PELEA #${peleaActual.num}: ${peleaActual.galponR} (${peleaActual.colorR}) VS ${peleaActual.galponA} (${peleaActual.colorA})${tagPollon}`;
+                document.getElementById('btnIniciar').disabled = false;
+                document.getElementById('btnPausa').disabled = false;
+                document.getElementById('btnReiniciar').disabled = false;
+                document.querySelectorAll('.btn-veredicto').forEach(b => b.disabled = true);
+
+                document.getElementById('tvNumPelea').innerText = peleaActual.num + tagPollon;
+                document.getElementById('tvGalponR').innerText = peleaActual.galponR;
+                document.getElementById('tvDetalleR').innerText = `${peleaActual.colorR} | ${peleaActual.pesoR} LB`;
+                document.getElementById('tvGalponA').innerText = peleaActual.galponA;
+                document.getElementById('tvDetalleA').innerText = `${peleaActual.colorA} | ${peleaActual.pesoA} LB`;
+                document.getElementById('tvApuesta').innerText = `S/. ${peleaActual.apuesta}`;
+
+                reiniciarCronometro();
+                actualizarVistasCola();
+            }
+        }
+
+        function actualizarVistasCola() {
+            document.getElementById('countColaJuez').innerText = colaPeleas.length;
+            
+            let htmlJuez = "";
+            let htmlTV = "";
+
+            if (colaPeleas.length === 0) {
+                htmlJuez = "<i>NO HAY PELEAS PENDIENTES EN COLA.</i>";
+                htmlTV = "<i>NO HAY PELEAS PENDIENTES EN COLA.</i>";
+            } else {
+                colaPeleas.forEach((p) => {
+                    let esEnTablero = peleaActual && peleaActual.num === p.num;
+                    let condTxt = p.permitePollon ? "" : " <span style='color:red;'>[SIN POLLÓN]</span>";
+
+                    htmlJuez += `
+                        <div class="cola-item ${esEnTablero ? 'en-tablero' : ''}">
+                            <div>
+                                <b>PELEA #${p.num}:</b> <span style="color:var(--red-main);">${p.galponR}</span> VS <span style="color:var(--blue-corner);">${p.galponA}</span> (S/. ${p.apuesta}) ${condTxt}
+                                ${esEnTablero ? ' <small style="color:green; font-weight:bold;">[EN TABLERO]</small>' : ''}
+                            </div>
+                            <button class="btn-tablero" onclick="pasarAlTablero(${p.num})" ${esEnTablero || peleaIniciada ? 'disabled' : ''}>
+                                ${esEnTablero ? '📌 EN TABLERO' : '📌 PASAR A TABLERO'}
+                            </button>
+                        </div>
+                    `;
+
+                    htmlTV += `
+                        <div style="padding: 5px 0;">
+                            • PELEA #${p.num}: <span style="color:#FF5555;">${p.galponR}</span> VS <span style="color:#5599FF;">${p.galponA}</span> (S/. ${p.apuesta})${p.permitePollon ? '' : ' [SIN POLLÓN]'} ${esEnTablero ? ' 🟢 [EN RUEDO]' : ''}
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('listaColaJuez').innerHTML = htmlJuez;
+            document.getElementById('listaColaTV').innerHTML = htmlTV;
+        }
+
+        function limpiarTablero() {
+            peleaActual = null;
+            peleaIniciada = false;
+            document.getElementById('infoPeleaActual').innerText = "NINGUNA PELEA SELECCIONADA EN EL TABLERO...";
+            document.getElementById('btnIniciar').disabled = true;
+            document.getElementById('btnPausa').disabled = true;
+            document.getElementById('btnReiniciar').disabled = true;
+            document.querySelectorAll('.btn-veredicto').forEach(b => b.disabled = true);
+
+            document.getElementById('tvNumPelea').innerText = "-";
+            document.getElementById('tvGalponR').innerText = "ESPERANDO...";
+            document.getElementById('tvDetalleR').innerText = "-";
+            document.getElementById('tvGalponA').innerText = "ESPERANDO...";
+            document.getElementById('tvDetalleA').innerText = "-";
+            document.getElementById('tvApuesta').innerText = "S/. 0.00";
+
+            reiniciarCronometro();
+        }
+
+        function resolverPelea(esquina) {
+            if (!peleaActual || !peleaIniciada) {
+                alert("PRIMERO DEBE INICIAR LA PELEA.");
+                return;
+            }
+
+            pausarCronometro();
+            let tFinal = formatearTiempo(tiempo);
+
+            let esPollon = peleaActual.permitePollon && (tiempo < 45);
+            let pollonTag = esPollon ? ` <span class="badge-pollon">POLLÓN (${montoPollon} S/.)</span>` : "";
+
+            let resultadoTexto = "";
+            if (esquina === 'Roja') {
+                resultadoTexto = `<span style="color:var(--red-main); font-weight:bold;">GANA ${peleaActual.galponR} (${peleaActual.colorR})</span>${pollonTag}`;
+            } else if (esquina === 'Azul') {
+                resultadoTexto = `<span style="color:var(--blue-corner); font-weight:bold;">GANA ${peleaActual.galponA} (${peleaActual.colorA})</span>${pollonTag}`;
+            } else {
+                resultadoTexto = `<b>TABLAS</b>${pollonTag}`;
+            }
+
+            let filaHistorial = `
+                <tr>
+                    <td><b>#${peleaActual.num}</b></td>
+                    <td><b>PELEA #${peleaActual.num}:</b> ${peleaActual.galponR} (${peleaActual.pesoR} LB) VS ${peleaActual.galponA} (${peleaActual.pesoA} LB)</td>
+                    <td>${resultadoTexto}</td>
+                    <td><b>${tFinal}</b></td>
+                </tr>
+            `;
+
+            document.getElementById('historialJuez').innerHTML += filaHistorial;
+            colaPeleas = colaPeleas.filter(p => p.num !== peleaActual.num);
+
+            alert(`PELEA #${peleaActual.num} FINALIZADA.`);
+
+            limpiarTablero();
+            actualizarVistasCola();
+        }
+    </script>
+</body>
+</html>
